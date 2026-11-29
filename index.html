@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Switch2iOS • Remote Config & AdMob Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --text: #111b21;
+      --muted: #667781;
+      --primary: #25d366;
+      --teal: #075e54;
+      --blue: #007aff;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .header {
+      background: linear-gradient(135deg, var(--teal), #0f766e);
+      color: white;
+      padding: 22px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .header h1 { margin: 0; font-size: 20px; }
+    .header p { margin: 4px 0 0; font-size: 12px; opacity: 0.85; }
+    .badge {
+      background: rgba(255,255,255,0.18);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .container {
+      max-width: 980px;
+      margin: 26px auto;
+      padding: 0 18px 48px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 22px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(17,27,33,0.04);
+    }
+    .card.full { grid-column: 1 / -1; }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--teal);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card .sub { margin: 0 0 18px; font-size: 12px; color: var(--muted); }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .field input:focus, .field textarea:focus { border-color: var(--blue); }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--bg);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .toggle-row span { font-size: 13px; font-weight: 600; }
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background-color: #cbd5e1; border-radius: 26px; transition: .3s;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+      background-color: white; border-radius: 50%; transition: .3s;
+    }
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .note {
+      font-size: 11px;
+      color: #92400e;
+      background: #fef3c7;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: white;
+      background: var(--primary);
+    }
+    .btn.secondary { background: var(--blue); }
+    .btn:hover { opacity: 0.92; }
+    .status { font-size: 13px; font-weight: 600; }
+    .status.ok { color: var(--teal); }
+    .status.err { color: var(--danger); }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      overflow-x: auto;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>Switch2iOS • Remote Config Dashboard</h1>
+      <p>Control Force Update, AdMob Unit IDs, Ad Count &amp; Cooldown in Real Time</p>
+    </div>
+    <div class="badge" id="endpointBadge">GET /api/config</div>
+  </div>
+
+  <div class="container">
+    <!-- Force Update Card -->
+    <div class="card">
+      <h2>🚀 Force Update Control</h2>
+      <p class="sub">Block older app versions and direct users to Google Play Store.</p>
+
+      <div class="toggle-row">
+        <span>Enable Force Update</span>
+        <label class="switch">
+          <input type="checkbox" id="force_update_enabled" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Minimum Version Code</label>
+          <input type="number" id="min_version_code" min="1" />
+        </div>
+        <div class="field">
+          <label>Latest Version Name</label>
+          <input type="text" id="latest_version_name" placeholder="1.0.0" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Update Dialog Title</label>
+        <input type="text" id="update_title" />
+      </div>
+
+      <div class="field">
+        <label>Update Dialog Message</label>
+        <textarea id="update_message" rows="3"></textarea>
+      </div>
+
+      <div class="field">
+        <label>Google Play Store URL</label>
+        <input type="url" id="play_store_url" />
+      </div>
+    </div>
+
+    <!-- AdMob Control Card -->
+    <div class="card">
+      <h2>💰 AdMob &amp; Mediation Control</h2>
+      <p class="sub">Update ad unit IDs, rewarded video count, and cooldown remotely.</p>
+
+      <div class="toggle-row">
+        <span>Enable Ads (Native &amp; Rewarded)</span>
+        <label class="switch">
+          <input type="checkbox" id="ads_enabled" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label>AdMob App ID (Manifest Reference)</label>
+        <input type="text" id="admob_app_id" />
+      </div>
+
+      <div class="field">
+        <label>Native Ad Unit ID (Live Remote)</label>
+        <input type="text" id="native_ad_unit_id" />
+      </div>
+
+      <div class="field">
+        <label>Rewarded Video Ad Unit ID (Live Remote)</label>
+        <input type="text" id="rewarded_ad_unit_id" />
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Rewarded Ads Required</label>
+          <input type="number" id="rewarded_ads_required" min="1" max="30" />
+        </div>
+        <div class="field">
+          <label>Cooldown Between Ads (sec)</label>
+          <input type="number" id="ad_cooldown_seconds" min="0" max="120" />
+        </div>
+      </div>
+
+      <div class="note">
+        <strong>Note:</strong> Native ID, Rewarded ID, Ad Count, Cooldown, and Force Update apply <strong>immediately</strong> on next app launch. Changing the <strong>AdMob App ID</strong> requires updating <code>AndroidManifest.xml</code> in a new APK build.
+      </div>
+    </div>
+
+    <!-- Save & Publish Card -->
+    <div class="card full">
+      <h2>🔐 Publish Changes (GitHub Pages or Local Server)</h2>
+      <p class="sub">When hosted on <strong>GitHub Pages</strong>, enter your GitHub Repo &amp; Personal Access Token (saved only in your browser) to update <code>config.json</code> live over HTTPS.</p>
+      <div class="row2" style="margin-bottom: 12px;">
+        <div class="field" style="margin-bottom: 0;">
+          <label>GitHub Repo (e.g. username/switch2ios-config)</label>
+          <input type="text" id="gh_repo" placeholder="username/switch2ios-config" />
+        </div>
+        <div class="field" style="margin-bottom: 0;">
+          <label>GitHub Personal Access Token (for GitHub Pages)</label>
+          <input type="password" id="gh_token" placeholder="ghp_xxxxxxxxxxxx" />
+        </div>
+      </div>
+      <div class="row2" style="margin-bottom: 14px;">
+        <div class="field" style="margin-bottom: 0;">
+          <label>Local Admin PIN (only for localhost server.py)</label>
+          <input type="password" id="admin_pin" value="1234" />
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="saveToGitHub()">Publish to GitHub Pages</button>
+        <button class="btn secondary" onclick="saveConfig()">Save to Local Server</button>
+        <button class="btn secondary" style="background:#475569;" onclick="copyJson()">Copy JSON</button>
+        <span class="status" id="statusMsg"></span>
+      </div>
+    </div>
+
+    <!-- Live JSON Preview -->
+    <div class="card full">
+      <h2>📡 Live Public JSON (<code>config.json</code>)</h2>
+      <p class="sub">Your Android app fetches <code>https://&lt;username&gt;.github.io/&lt;repo&gt;/config.json</code> on startup.</p>
+      <pre id="jsonPreview">Loading...</pre>
+    </div>
+  </div>
+
+  <script>
+    const fields = [
+      "min_version_code", "latest_version_name", "update_title",
+      "update_message", "play_store_url", "admob_app_id",
+      "native_ad_unit_id", "rewarded_ad_unit_id",
+      "rewarded_ads_required", "ad_cooldown_seconds"
+    ];
+
+    async function loadConfig() {
+      // Restore saved GitHub settings from browser storage
+      document.getElementById("gh_repo").value = localStorage.getItem("s2i_gh_repo") || "";
+      document.getElementById("gh_token").value = localStorage.getItem("s2i_gh_token") || "";
+
+      // Try local API first, fallback to static ./config.json for GitHub Pages
+      let res = await fetch("/api/config").catch(() => null);
+      if (!res || !res.ok) {
+        res = await fetch("./config.json?t=" + Date.now());
+      }
+      const data = await res.json();
+      document.getElementById("force_update_enabled").checked = !!data.force_update_enabled;
+      document.getElementById("ads_enabled").checked = !!data.ads_enabled;
+      for (const f of fields) {
+        if (data[f] !== undefined) document.getElementById(f).value = data[f];
+      }
+      document.getElementById("jsonPreview").textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function saveToGitHub() {
+      const status = document.getElementById("statusMsg");
+      const repo = document.getElementById("gh_repo").value.trim();
+      const token = document.getElementById("gh_token").value.trim();
+      if (!repo || !token) {
+        status.textContent = "✕ Enter GitHub Repo and Token first.";
+        status.className = "status err";
+        return;
+      }
+      localStorage.setItem("s2i_gh_repo", repo);
+      localStorage.setItem("s2i_gh_token", token);
+
+      status.textContent = "Publishing to GitHub...";
+      status.className = "status";
+      const payload = collectPayload();
+      const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
+      const apiUrl = `https://api.github.com/repos/${repo}/contents/config.json`;
+
+      try {
+        // Get current file SHA if it exists
+        const getRes = await fetch(apiUrl, { headers: { Authorization: `Bearer ${token}` } });
+        let sha = undefined;
+        if (getRes.ok) {
+          const fileData = await getRes.json();
+          sha = fileData.sha;
+        }
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: "Update Switch2iOS remote config",
+            content: contentB64,
+            sha
+          })
+        });
+        if (putRes.ok) {
+          status.textContent = "✓ Published to GitHub Pages!";
+          status.className = "status ok";
+          document.getElementById("jsonPreview").textContent = JSON.stringify(payload, null, 2);
+        } else {
+          const err = await putRes.json();
+          status.textContent = "✕ GitHub error: " + (err.message || putRes.status);
+          status.className = "status err";
+        }
+      } catch (e) {
+        status.textContent = "✕ Network error: " + e.message;
+        status.className = "status err";
+      }
+    }
+
+    function collectPayload() {
+      return {
+        force_update_enabled: document.getElementById("force_update_enabled").checked,
+        min_version_code: parseInt(document.getElementById("min_version_code").value || "1", 10),
+        latest_version_name: document.getElementById("latest_version_name").value.trim(),
+        update_title: document.getElementById("update_title").value.trim(),
+        update_message: document.getElementById("update_message").value.trim(),
+        play_store_url: document.getElementById("play_store_url").value.trim(),
+        ads_enabled: document.getElementById("ads_enabled").checked,
+        admob_app_id: document.getElementById("admob_app_id").value.trim(),
+        native_ad_unit_id: document.getElementById("native_ad_unit_id").value.trim(),
+        rewarded_ad_unit_id: document.getElementById("rewarded_ad_unit_id").value.trim(),
+        rewarded_ads_required: parseInt(document.getElementById("rewarded_ads_required").value || "8", 10),
+        ad_cooldown_seconds: parseInt(document.getElementById("ad_cooldown_seconds").value || "10", 10)
+      };
+    }
+
+    async function saveConfig() {
+      const status = document.getElementById("statusMsg");
+      status.textContent = "Saving...";
+      status.className = "status";
+      const pin = document.getElementById("admin_pin").value;
+      const payload = collectPayload();
+
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Admin-Pin": pin },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      if (res.ok && result.success) {
+        status.textContent = "✓ Saved & Published!";
+        status.className = "status ok";
+        document.getElementById("jsonPreview").textContent = JSON.stringify(payload, null, 2);
+      } else {
+        status.textContent = "✕ " + (result.error || "Failed to save");
+        status.className = "status err";
+      }
+    }
+
+    function copyJson() {
+      const text = JSON.stringify(collectPayload(), null, 2);
+      navigator.clipboard.writeText(text);
+      const status = document.getElementById("statusMsg");
+      status.textContent = "✓ JSON copied to clipboard!";
+      status.className = "status ok";
+    }
+
+    loadConfig();
+  </script>
+</body>
+</html>
